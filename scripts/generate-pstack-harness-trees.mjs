@@ -13,7 +13,8 @@ const CLAUDE = "claude-code";
 const CODEX = "codex";
 const ADAPTER = "docs/harness/claude-code.md";
 const CODEX_ADAPTER = "docs/harness/codex.md";
-const CODEX_SKILL_OVERRIDES = join(ROOT, "harness", "pstack-codex");
+const CLAUDE_OVERRIDES = join(ROOT, "harness", "pstack-claude-code");
+const CODEX_OVERRIDES = join(ROOT, "harness", "pstack-codex");
 const CODEX_ADAPTER_SOURCE = join(ROOT, "harness", "pstack-codex.md");
 const GUIDE = "docs/guide";
 const COMMAND = "node scripts/generate-pstack-harness-trees.mjs";
@@ -23,7 +24,7 @@ const README = `# pstack harness tree
 
 This folder is generated from \`pstack/skills\`, \`pstack/agents\`, \`pstack/${GUIDE}\`, \`pstack/${ADAPTER}\`, \`pstack/README.md\`, \`pstack/LICENSE\`, and \`pstack/plugin.json\`. Do not edit it by hand.
 
-Cursor uses \`pstack/\` directly, and Claude Code installs \`${CLAUDE}/\`. The tree leaves out the rest of \`pstack/\`, such as \`pstack/automations\` and \`pstack/assets\`. A relative link to a pstack file that the tree leaves out points at that file on GitHub \`main\` instead.
+Cursor uses \`pstack/\` directly, and Claude Code installs \`${CLAUDE}/\` with host-specific sources from \`harness/pstack-claude-code/\`. The tree leaves out the rest of \`pstack/\`, such as \`pstack/automations\` and \`pstack/assets\`. A relative link to a pstack file that the tree leaves out points at that file on GitHub \`main\` instead.
 
 Codex installs \`${CODEX}/\`, generated from the same shared workflows and the [Codex adapter](../pstack-codex.md), with Codex-specific skills from \`harness/pstack-codex/\`. Its marketplace is \`.agents/plugins/marketplace.json\`.
 
@@ -120,8 +121,16 @@ function has(files, path) {
   return files.has(path) || [...files.keys()].some((key) => key.startsWith(`${path}/`));
 }
 
+function applyWorkflowOverrides(files, source) {
+  for (const skill of ["poteto-help", "setup-pstack"]) {
+    files.set(`skills/${skill}/SKILL.md`, file(join(source, `${skill}.md`)));
+  }
+  for (const playbook of ["session-pickup.md", "worktree-cleanup.md"]) {
+    files.set(`skills/poteto-mode/playbooks/${playbook}`, file(join(source, "playbooks", playbook)));
+  }
+}
+
 function render(tree) {
-  const codexOverrides = ["poteto-help", "setup-pstack"];
   const copies = [
     ...walk(SKILLS),
     ...walk(join(PSTACK, "agents")),
@@ -132,6 +141,8 @@ function render(tree) {
   const files = new Map(copies.map((path) => [relative(PSTACK, path), file(path)]));
   const manifest = file(join(PSTACK, "plugin.json"));
   if (tree === CLAUDE) {
+    applyWorkflowOverrides(files, CLAUDE_OVERRIDES);
+    files.set("agents/poteto-agent.md", file(join(CLAUDE_OVERRIDES, "agents", "poteto-agent.md")));
     files.set(ADAPTER, file(join(PSTACK, ADAPTER)));
     files.set("plugin.json", manifest);
     files.set(".claude-plugin/plugin.json", manifest);
@@ -154,16 +165,11 @@ function render(tree) {
     const line =
       `In Codex, read [the Codex adapter](../../${CODEX_ADAPTER}) once per session before you follow this skill. ` +
       "It maps the Cursor names in pstack skills to the capabilities available in Codex.";
-    for (const skill of codexOverrides) {
-      files.set(`skills/${skill}/SKILL.md`, file(join(CODEX_SKILL_OVERRIDES, `${skill}.md`)));
+    applyWorkflowOverrides(files, CODEX_OVERRIDES);
+    for (const path of walk(join(CODEX_OVERRIDES, "agents"))) {
+      files.set(`docs/harness/codex-agents/${relative(join(CODEX_OVERRIDES, "agents"), path)}`, file(path));
     }
-    for (const playbook of ["session-pickup.md", "worktree-cleanup.md"]) {
-      files.set(`skills/poteto-mode/playbooks/${playbook}`, file(join(CODEX_SKILL_OVERRIDES, "playbooks", playbook)));
-    }
-    for (const path of walk(join(CODEX_SKILL_OVERRIDES, "agents"))) {
-      files.set(`docs/harness/codex-agents/${relative(join(CODEX_SKILL_OVERRIDES, "agents"), path)}`, file(path));
-    }
-    files.set("skills/setup-pstack/scripts/setup-roles.py", file(join(CODEX_SKILL_OVERRIDES, "scripts", "setup-roles.py")));
+    files.set("skills/setup-pstack/scripts/setup-roles.py", file(join(CODEX_OVERRIDES, "scripts", "setup-roles.py")));
     for (const skill of skills) {
       const entry = files.get(`skills/${skill}/SKILL.md`);
       const text = entry.bytes.toString("utf8");
