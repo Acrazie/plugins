@@ -9,10 +9,13 @@ const PSTACK = join(ROOT, "pstack");
 const SKILLS = join(PSTACK, "skills");
 // Outside pstack/ so Cursor, which copies the whole plugin folder, does not install this tree too.
 const OUT = join(ROOT, "harness", "pstack");
-const TREE = "claude-code";
+const CLAUDE = "claude-code";
+const CODEX = "codex";
 const ADAPTER = "docs/harness/claude-code.md";
+const CODEX_ADAPTER = "docs/harness/codex.md";
+const CODEX_SKILL_OVERRIDES = join(ROOT, "harness", "pstack-codex");
+const CODEX_ADAPTER_SOURCE = join(ROOT, "harness", "pstack-codex.md");
 const GUIDE = "docs/guide";
-const MANIFESTS = ["plugin.json", ".claude-plugin/plugin.json"];
 const COMMAND = "node scripts/generate-pstack-harness-trees.mjs";
 const GITHUB = "https://github.com/cursor/plugins";
 const LINK = /\]\(([^)\s]+)\)/g;
@@ -20,7 +23,9 @@ const README = `# pstack harness tree
 
 This folder is generated from \`pstack/skills\`, \`pstack/agents\`, \`pstack/${GUIDE}\`, \`pstack/${ADAPTER}\`, \`pstack/README.md\`, \`pstack/LICENSE\`, and \`pstack/plugin.json\`. Do not edit it by hand.
 
-Cursor uses \`pstack/\` directly, and Claude Code installs \`${TREE}/\`. The tree leaves out the rest of \`pstack/\`, such as \`pstack/automations\` and \`pstack/assets\`. A relative link to a pstack file that the tree leaves out points at that file on GitHub \`main\` instead.
+Cursor uses \`pstack/\` directly, and Claude Code installs \`${CLAUDE}/\`. The tree leaves out the rest of \`pstack/\`, such as \`pstack/automations\` and \`pstack/assets\`. A relative link to a pstack file that the tree leaves out points at that file on GitHub \`main\` instead.
+
+Codex installs \`${CODEX}/\`, generated from the same shared workflows and the [Codex adapter](../pstack-codex.md), with Codex-specific skills from \`harness/pstack-codex/\`. Its marketplace is \`.agents/plugins/marketplace.json\`.
 
 After editing those sources, run \`${COMMAND}\` from the repository root and commit the result.
 `;
@@ -115,31 +120,74 @@ function has(files, path) {
   return files.has(path) || [...files.keys()].some((key) => key.startsWith(`${path}/`));
 }
 
-function render() {
-  // Skills read the adapter, the guide, and the README at runtime, so Claude Code never fetches them.
+function render(tree) {
+  const codexOverrides = ["poteto-help", "setup-pstack"];
   const copies = [
     ...walk(SKILLS),
     ...walk(join(PSTACK, "agents")),
     ...walk(join(PSTACK, GUIDE)),
-    join(PSTACK, ADAPTER),
     join(PSTACK, "README.md"),
+    join(PSTACK, "LICENSE"),
   ];
   const files = new Map(copies.map((path) => [relative(PSTACK, path), file(path)]));
-  const line =
-    `In Claude Code, read [the Claude Code adapter](../../${ADAPTER}) once per session before you follow this skill. ` +
-    "It maps the Cursor names in pstack skills to Claude Code.";
-  for (const [skill, { wrap }] of classes) {
-    const path = `skills/${skill}/SKILL.md`;
-    const text = files.get(path).bytes.toString("utf8");
-    if (wrap) files.get(path).bytes = Buffer.from(text.replace(/^(# .*)\n+/m, `$1\n\n${line}\n\n`));
+  const manifest = file(join(PSTACK, "plugin.json"));
+  if (tree === CLAUDE) {
+    files.set(ADAPTER, file(join(PSTACK, ADAPTER)));
+    files.set("plugin.json", manifest);
+    files.set(".claude-plugin/plugin.json", manifest);
+    const line =
+      `In Claude Code, read [the Claude Code adapter](../../${ADAPTER}) once per session before you follow this skill. ` +
+      "It maps the Cursor names in pstack skills to Claude Code.";
+    for (const [skill, { wrap }] of classes) {
+      if (!wrap) continue;
+      const path = `skills/${skill}/SKILL.md`;
+      const entry = files.get(path);
+      entry.bytes = Buffer.from(entry.bytes.toString("utf8").replace(/^(# .*)\n+/m, `$1\n\n${line}\n\n`));
+    }
+  } else {
+    files.set(CODEX_ADAPTER, file(CODEX_ADAPTER_SOURCE));
+    const { name, version, description, keywords } = JSON.parse(manifest.bytes);
+    files.set(".codex-plugin/plugin.json", {
+      bytes: Buffer.from(JSON.stringify({ name, version, description, keywords, skills: "./skills/" }, null, 2) + "\n"),
+      executable: false,
+    });
+    const line =
+      `In Codex, read [the Codex adapter](../../${CODEX_ADAPTER}) once per session before you follow this skill. ` +
+      "It maps the Cursor names in pstack skills to the capabilities available in Codex.";
+    for (const skill of codexOverrides) {
+      files.set(`skills/${skill}/SKILL.md`, file(join(CODEX_SKILL_OVERRIDES, `${skill}.md`)));
+    }
+    for (const playbook of ["session-pickup.md", "worktree-cleanup.md"]) {
+      files.set(`skills/poteto-mode/playbooks/${playbook}`, file(join(CODEX_SKILL_OVERRIDES, "playbooks", playbook)));
+    }
+    for (const path of walk(join(CODEX_SKILL_OVERRIDES, "agents"))) {
+      files.set(`docs/harness/codex-agents/${relative(join(CODEX_SKILL_OVERRIDES, "agents"), path)}`, file(path));
+    }
+    files.set("skills/setup-pstack/scripts/setup-roles.py", file(join(CODEX_SKILL_OVERRIDES, "scripts", "setup-roles.py")));
+    for (const skill of skills) {
+      const entry = files.get(`skills/${skill}/SKILL.md`);
+      const text = entry.bytes.toString("utf8");
+      const [frontmatter, fields] = text.match(/^---\n([\s\S]*?)\n---\n+/);
+      const disable = /^disable-model-invocation: true[ \t]*$/;
+      const metadata = fields.split("\n").filter((field) => !disable.test(field)).join("\n");
+      if (metadata !== fields) {
+        files.set(`skills/${skill}/agents/openai.yaml`, {
+          bytes: Buffer.from("policy:\n  allow_implicit_invocation: false\n"),
+          executable: false,
+        });
+      }
+      entry.bytes = Buffer.from(`---\n${metadata}\n---\n\n${line}\n\n${text.slice(frontmatter.length)}`);
+    }
   }
-  files.set("LICENSE", file(join(PSTACK, "LICENSE")));
-  for (const manifest of MANIFESTS) files.set(manifest, file(join(PSTACK, "plugin.json")));
   for (const [path, entry] of files) {
     if (!path.endsWith(".md")) continue;
     const text = entry.bytes.toString("utf8").replace(LINK, (link, href) => {
       const target = resolve(path, href);
-      if (!target || target.split("/")[0] === ".." || has(files, target)) return link;
+      if (!target || target.split("/")[0] === "..") return link;
+      // The bundled upstream guides describe Cursor's rule-file setup, not project-local Codex roles.
+      const upstreamSetup = tree === CODEX && target === "skills/setup-pstack/SKILL.md" &&
+        (path === "README.md" || path.startsWith(`${GUIDE}/`));
+      if (has(files, target) && !upstreamSetup) return link;
       const kind = statSync(join(PSTACK, target)).isDirectory() ? "tree" : "blob";
       return `](${GITHUB}/${kind}/main/pstack/${target}${href.slice(href.search(/[#?]|$/))})`;
     });
@@ -148,17 +196,18 @@ function render() {
   return files;
 }
 
-// Claude Code installs only the tree, so a relative link that works from pstack/ has to work inside the tree too.
-// Links to pstack files that the tree leaves out already point at GitHub, so a failure here is a link that leaves pstack/.
-const files = render();
+// Each harness installs only its own tree. Relative links into pstack/ must still resolve.
 const rendered = new Map([["README.md", { bytes: Buffer.from(README), executable: false }]]);
 const dangling = [];
-for (const [path, entry] of files) {
-  rendered.set(`${TREE}/${path}`, entry);
-  if (!path.endsWith(".md")) continue;
-  for (const [, href] of entry.bytes.toString("utf8").matchAll(LINK)) {
-    const target = resolve(path, href);
-    if (target && !has(files, target)) dangling.push(`harness/pstack/${TREE}/${path} links to ${href}, which is not in the tree`);
+for (const tree of [CLAUDE, CODEX]) {
+  const files = render(tree);
+  for (const [path, entry] of files) {
+    rendered.set(`${tree}/${path}`, entry);
+    if (!path.endsWith(".md")) continue;
+    for (const [, href] of entry.bytes.toString("utf8").matchAll(LINK)) {
+      const target = resolve(path, href);
+      if (target && !has(files, target)) dangling.push(`harness/pstack/${tree}/${path} links to ${href}, which is not in the tree`);
+    }
   }
 }
 for (const link of dangling) console.log(`FAIL ${link}`);

@@ -116,12 +116,39 @@ for (const entry of claudeMarketplace.plugins ?? []) {
   }
 }
 
+const codexSources = new Map();
+const codexMarketplace = loadJSON(resolve(root, ".agents/plugins/marketplace.json"));
+if (!codexMarketplace.plugins?.some(({ name }) => name === "pstack")) {
+  fail('Codex marketplace is missing the "pstack" plugin');
+}
+for (const entry of codexMarketplace.plugins ?? []) {
+  const { source, path } = entry.source;
+  if (source !== "local" || typeof path !== "string" || !path.startsWith("./")) {
+    fail(`Plugin "${entry.name}": expected a local, relative Codex marketplace source`);
+    continue;
+  }
+
+  const pluginDir = resolve(root, path);
+  const manifestPath = resolve(pluginDir, ".codex-plugin/plugin.json");
+  if (!existsSync(manifestPath)) {
+    fail(`Plugin "${entry.name}": missing .codex-plugin/plugin.json in "${path}"`);
+    continue;
+  }
+
+  const manifest = loadJSON(manifestPath);
+  if (manifest.name !== entry.name) {
+    fail(`Plugin "${entry.name}": Codex marketplace name does not match .codex-plugin/plugin.json name "${manifest.name}"`);
+  }
+  codexSources.set(pluginDir, entry.name);
+}
+
 const manifestPaths = [
   ".cursor-plugin/plugin.json",
   ".claude-plugin/plugin.json",
+  ".codex-plugin/plugin.json",
   "plugin.json",
 ];
-const sources = new Map();
+const sources = new Map(codexSources);
 for (const entry of [
   ...(marketplace.plugins ?? []),
   ...(claudeMarketplace.plugins ?? []),
