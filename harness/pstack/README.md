@@ -6,4 +6,6 @@ Cursor uses `pstack/` directly, and Claude Code installs `claude-code/`. The tre
 
 Codex installs `codex/`, generated from the same shared workflows and the [Codex adapter](../pstack-codex.md), with Codex-specific skills from `harness/pstack-codex/`. Its marketplace is `.agents/plugins/marketplace.json`.
 
+Antigravity installs `antigravity/` directly, with the [Antigravity adapter](../pstack-antigravity.md) and host-specific sources from `harness/pstack-antigravity/`.
+
 After editing those sources, run `node scripts/generate-pstack-harness-trees.mjs` from the repository root and commit the result.
