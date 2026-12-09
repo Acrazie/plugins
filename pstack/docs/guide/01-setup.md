@@ -12,7 +12,7 @@ In a Cursor chat, run:
 
 Cursor confirms the plugin is installed.
 
-In Claude Code, run `/plugin marketplace add cursor/plugins`, then `/plugin install pstack@cursor-plugins`. Claude Code prefixes plugin commands, so each command in this guide takes a `pstack:` prefix there, such as `/pstack:setup-pstack`, which writes its model rule to `~/.claude/rules/pstack-models.md`. The [Claude Code adapter](../harness/claude-code.md) covers the other differences.
+In Claude Code, follow the [Claude Code adapter](../harness/claude-code.md) to install from this checkout. Use `/pstack:setup-pstack` to preview a rule in the selected project's `.claude/rules/pstack-models.md`. Setup writes the rule only after approval and does not update the user rule. The rest of this guide describes Cursor.
 
 ## Pick your models
 

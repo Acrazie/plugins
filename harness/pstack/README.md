@@ -2,7 +2,7 @@
 
 This folder is generated from `pstack/skills`, `pstack/agents`, `pstack/docs/guide`, `pstack/docs/harness/claude-code.md`, `pstack/README.md`, `pstack/LICENSE`, and `pstack/plugin.json`. Do not edit it by hand.
 
-Cursor uses `pstack/` directly, and Claude Code installs `claude-code/`. The tree leaves out the rest of `pstack/`, such as `pstack/automations` and `pstack/assets`. A relative link to a pstack file that the tree leaves out points at that file on GitHub `main` instead.
+Cursor uses `pstack/` directly, and Claude Code installs `claude-code/` with host-specific sources from `harness/pstack-claude-code/`. The tree leaves out the rest of `pstack/`, such as `pstack/automations` and `pstack/assets`. A relative link to a pstack file that the tree leaves out points at that file on GitHub `main` instead.
 
 Codex installs `codex/`, generated from the same shared workflows and the [Codex adapter](../pstack-codex.md), with Codex-specific skills from `harness/pstack-codex/`. Its marketplace is `.agents/plugins/marketplace.json`.
 
