@@ -13,6 +13,7 @@ const CLAUDE = "claude-code";
 const CODEX = "codex";
 const ADAPTER = "docs/harness/claude-code.md";
 const CODEX_ADAPTER = "docs/harness/codex.md";
+const CODEX_SKILL_OVERRIDES = join(ROOT, "harness", "pstack-codex");
 const CODEX_ADAPTER_SOURCE = join(ROOT, "harness", "pstack-codex.md");
 const GUIDE = "docs/guide";
 const COMMAND = "node scripts/generate-pstack-harness-trees.mjs";
@@ -24,7 +25,7 @@ This folder is generated from \`pstack/skills\`, \`pstack/agents\`, \`pstack/${G
 
 Cursor uses \`pstack/\` directly, and Claude Code installs \`${CLAUDE}/\`. The tree leaves out the rest of \`pstack/\`, such as \`pstack/automations\` and \`pstack/assets\`. A relative link to a pstack file that the tree leaves out points at that file on GitHub \`main\` instead.
 
-Codex installs \`${CODEX}/\`, generated from the same shared workflows and the [Codex adapter](../pstack-codex.md). Its marketplace is \`.agents/plugins/marketplace.json\`.
+Codex installs \`${CODEX}/\`, generated from the same shared workflows and the [Codex adapter](../pstack-codex.md), with Codex-specific skills from \`harness/pstack-codex/\`. Its marketplace is \`.agents/plugins/marketplace.json\`.
 
 After editing those sources, run \`${COMMAND}\` from the repository root and commit the result.
 `;
@@ -120,9 +121,9 @@ function has(files, path) {
 }
 
 function render(tree) {
-  const codexSkills = skills.filter((skill) => skill !== "setup-pstack");
+  const codexOverrides = ["poteto-help", "setup-pstack"];
   const copies = [
-    ...(tree === CLAUDE ? walk(SKILLS) : codexSkills.flatMap((skill) => walk(join(SKILLS, skill)))),
+    ...walk(SKILLS),
     ...walk(join(PSTACK, "agents")),
     ...walk(join(PSTACK, GUIDE)),
     join(PSTACK, "README.md"),
@@ -153,7 +154,17 @@ function render(tree) {
     const line =
       `In Codex, read [the Codex adapter](../../${CODEX_ADAPTER}) once per session before you follow this skill. ` +
       "It maps the Cursor names in pstack skills to the capabilities available in Codex.";
-    for (const skill of codexSkills) {
+    for (const skill of codexOverrides) {
+      files.set(`skills/${skill}/SKILL.md`, file(join(CODEX_SKILL_OVERRIDES, `${skill}.md`)));
+    }
+    for (const playbook of ["session-pickup.md", "worktree-cleanup.md"]) {
+      files.set(`skills/poteto-mode/playbooks/${playbook}`, file(join(CODEX_SKILL_OVERRIDES, "playbooks", playbook)));
+    }
+    for (const path of walk(join(CODEX_SKILL_OVERRIDES, "agents"))) {
+      files.set(`docs/harness/codex-agents/${relative(join(CODEX_SKILL_OVERRIDES, "agents"), path)}`, file(path));
+    }
+    files.set("skills/setup-pstack/scripts/setup-roles.py", file(join(CODEX_SKILL_OVERRIDES, "scripts", "setup-roles.py")));
+    for (const skill of skills) {
       const entry = files.get(`skills/${skill}/SKILL.md`);
       const text = entry.bytes.toString("utf8");
       const [frontmatter, fields] = text.match(/^---\n([\s\S]*?)\n---\n+/);
@@ -172,7 +183,11 @@ function render(tree) {
     if (!path.endsWith(".md")) continue;
     const text = entry.bytes.toString("utf8").replace(LINK, (link, href) => {
       const target = resolve(path, href);
-      if (!target || target.split("/")[0] === ".." || has(files, target)) return link;
+      if (!target || target.split("/")[0] === "..") return link;
+      // The bundled upstream guides describe Cursor's rule-file setup, not project-local Codex roles.
+      const upstreamSetup = tree === CODEX && target === "skills/setup-pstack/SKILL.md" &&
+        (path === "README.md" || path.startsWith(`${GUIDE}/`));
+      if (has(files, target) && !upstreamSetup) return link;
       const kind = statSync(join(PSTACK, target)).isDirectory() ? "tree" : "blob";
       return `](${GITHUB}/${kind}/main/pstack/${target}${href.slice(href.search(/[#?]|$/))})`;
     });

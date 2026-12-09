@@ -1,11 +1,8 @@
 ### Session pickup
 
-**You own the resume point. Read the prior trail, don't redo it.**
+Reconstruct where the prior chat stopped. This playbook does not continue the work.
 
-1. Locate the prior trail. A local transcript under the active workspace's `agent-transcripts/` directory (the system prompt names the path. Do not glob across `~/.cursor/projects/*/`, that crosses workspace boundaries and reads private chats from unrelated projects), a cloud-agent URL, or a pushed branch. Read the metadata overview and last messages first, then scan back for the decision points. Parse a long transcript in a subagent and keep the reduced timeline in the main thread (the **principle-guard-the-context-window** skill). Pick each subagent's reasoning level for the job, per the Subagents section.
-2. Reconstruct operational state. The branch and worktree, what already landed (`git log`, `git diff` against the base), the open todos, the decisions made. The prior trail is authoritative input. Resist the bias to re-derive it.
-3. Diff done vs pending. Compare what shipped against what was planned, name the resume point, do not re-run the prior repro or redo completed work. A "let me verify from scratch" pass means you're treating the trail as untrustworthy when it's authoritative.
-4. Route the remaining work to the matching playbook and pick the verdict: continue the execution, ship a finished recommendation, ratify or override a prior conclusion, or postmortem a failed run. The pickup playbook ends here. The routed playbook owns the rest.
-5. Verify the inherited claims against the original goal on the real artifact (the **principle-prove-it-works** skill). A passing prior self-report is not the proof.
-
-**Reply:** where the prior agent stopped, what you inherited vs redid (ideally nothing redone), the resume point, and the outcome.
+1. Use the [Codex history procedure](../../../docs/harness/codex.md#read-codex-chat-history). Start with the chat ID or link the user supplied. If none is supplied, use only history that the host can scope to the requested project. Ask for the prior chat link or a handoff note if the source remains ambiguous.
+2. Read the goal, decisions, pending work, and evidence pointers. Label each claim as a prior report, direct evidence, or unknown. A truncated tool output can support only what it shows.
+3. Check live state in the intended repository and worktree. Read the current branch, dirty files, and relevant commits and diffs. For PR or CI claims that affect the resume point, check the forge if available. If the current checkout does not match the prior worktree, name the mismatch. Do not switch worktrees, modify files, or replay completed work during pickup.
+4. Report what is already verified, what is still pending, and the next concrete action. Preserve unresolved approvals and constraints. Hand off to the matching playbook only when the user has authorized the next action.
