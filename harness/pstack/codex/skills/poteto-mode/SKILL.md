@@ -11,6 +11,10 @@ In Codex, read [the Codex adapter](../../docs/harness/codex.md) once per session
 
 Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt.
 
+## Design checkpoint
+
+Apply the routing rule in [Design phase](playbooks/design-phase.md) at task entry and whenever a nested step exposes a new material decision. Its limits take precedence over direct triggers and playbook instructions, including prototypes and delegation.
+
 ## Non-negotiables
 
 The Principles section below grounds every trigger. In your reply, name each principle that shaped a decision and the specific choice it changed. Cite only principles whose leaf SKILL.md you read this session.

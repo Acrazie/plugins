@@ -20,6 +20,8 @@ const CODEX_OVERRIDES = join(ROOT, "harness", "pstack-codex");
 const ANTIGRAVITY_OVERRIDES = join(ROOT, "harness", "pstack-antigravity");
 const CODEX_ADAPTER_SOURCE = join(ROOT, "harness", "pstack-codex.md");
 const ANTIGRAVITY_ADAPTER_SOURCE = join(ROOT, "harness", "pstack-antigravity.md");
+const DESIGN_PHASE = "skills/poteto-mode/playbooks/design-phase.md";
+const DESIGN_PHASE_SOURCE = join(ROOT, "harness", "pstack-design-phase.md");
 const GUIDE = "docs/guide";
 const COMMAND = "node scripts/generate-pstack-harness-trees.mjs";
 const GITHUB = "https://github.com/cursor/plugins";
@@ -33,6 +35,8 @@ Cursor uses \`pstack/\` directly, and Claude Code installs \`${CLAUDE}/\` with h
 Codex installs \`${CODEX}/\`, generated from the same shared workflows and the [Codex adapter](../pstack-codex.md), with Codex-specific skills from \`harness/pstack-codex/\`. Its marketplace is \`.agents/plugins/marketplace.json\`.
 
 Antigravity installs \`${ANTIGRAVITY}/\` directly, with the [Antigravity adapter](../pstack-antigravity.md) and host-specific sources from \`harness/pstack-antigravity/\`.
+
+The three generated packages share the [design phase](../pstack-design-phase.md) at the poteto-mode entry point. Cursor does not load it. See [client test scenarios](../pstack-design-testing.md).
 
 After editing those sources, run \`${COMMAND}\` from the repository root and commit the result.
 `;
@@ -149,7 +153,10 @@ function render(tree) {
   if (tree === CLAUDE) {
     applyWorkflowOverrides(files, CLAUDE_OVERRIDES);
     files.set("agents/poteto-agent.md", file(join(CLAUDE_OVERRIDES, "agents", "poteto-agent.md")));
-    files.set(ADAPTER, file(join(PSTACK, ADAPTER)));
+    files.set("agents/design-reviewer.md", file(join(CLAUDE_OVERRIDES, "agents", "design-reviewer.md")));
+    const adapter = file(join(PSTACK, ADAPTER));
+    const review = file(join(CLAUDE_OVERRIDES, "design-review.md"));
+    files.set(ADAPTER, { ...adapter, bytes: Buffer.concat([adapter.bytes, Buffer.from("\n"), review.bytes]) });
     files.set("plugin.json", manifest);
     files.set(".claude-plugin/plugin.json", manifest);
     const line =
@@ -207,6 +214,7 @@ function render(tree) {
     applyWorkflowOverrides(files, ANTIGRAVITY_OVERRIDES);
     files.delete("skills/poteto-mode/scripts/worktree-audit.sh");
     files.set("agents/pstack-poteto-agent.md", file(join(ANTIGRAVITY_OVERRIDES, "agents", "pstack-poteto-agent.md")));
+    files.set("agents/pstack-design-reviewer.md", file(join(ANTIGRAVITY_OVERRIDES, "agents", "pstack-design-reviewer.md")));
     const reviewer = file(join(PSTACK, "agents", "comment-sicko.md")).bytes.toString("utf8");
     const [frontmatter, reviewerMetadata] = reviewer.match(/^---\nname: comment-sicko\n([\s\S]*?)\n---\n/);
     files.set("agents/pstack-comment-sicko.md", {
@@ -223,6 +231,18 @@ function render(tree) {
         .replace(/\n+$/, "\n"));
     }
   }
+  files.set(DESIGN_PHASE, file(DESIGN_PHASE_SOURCE));
+  const poteto = files.get("skills/poteto-mode/SKILL.md");
+  const triggerHeading = "## Non-negotiables";
+  const entrypoint = poteto.bytes.toString("utf8");
+  if (entrypoint.split(triggerHeading).length !== 2) throw new Error("Cannot locate the poteto-mode design checkpoint");
+  poteto.bytes = Buffer.from(entrypoint.replace(triggerHeading, [
+    "## Design checkpoint",
+    "",
+    "Apply the routing rule in [Design phase](playbooks/design-phase.md) at task entry and whenever a nested step exposes a new material decision. Its limits take precedence over direct triggers and playbook instructions, including prototypes and delegation.",
+    "",
+    triggerHeading,
+  ].join("\n")));
   for (const [path, entry] of files) {
     if (!path.endsWith(".md")) continue;
     const text = entry.bytes.toString("utf8").replace(LINK, (link, href) => {

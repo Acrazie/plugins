@@ -8,4 +8,6 @@ Codex installs `codex/`, generated from the same shared workflows and the [Codex
 
 Antigravity installs `antigravity/` directly, with the [Antigravity adapter](../pstack-antigravity.md) and host-specific sources from `harness/pstack-antigravity/`.
 
+The three generated packages share the [design phase](../pstack-design-phase.md) at the poteto-mode entry point. Cursor does not load it. See [client test scenarios](../pstack-design-testing.md).
+
 After editing those sources, run `node scripts/generate-pstack-harness-trees.mjs` from the repository root and commit the result.
