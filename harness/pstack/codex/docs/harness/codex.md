@@ -36,6 +36,14 @@ Apply this mapping to the skill, its playbooks, and any worker brief. Use only t
 
 For a missing Cursor-only capability, say `Skipped in Codex: <step>. <reason>.` Continue only when later steps do not depend on it. If a capability is essential (for example a Cursor routine in `make-bot-ui`, a cloud fleet in `autopilot-full`, or compatible transcripts in a forensic workflow), stop that workflow and report what is missing. Do not claim parity for those workflows or silently substitute a different test, model panel, or unattended run.
 
+## Independent design review
+
+Use native delegation only when the active tool both starts a fresh conversation without the parent's turns and enforces read-only access. Select the fresh-context option exposed by the tool, such as `fork_turns: "none"` or `fork_context: false`. An opt-in pstack verifier role, by itself, does not prove either property. Pass the snapshot paths and mandate from the design phase, not parent turns.
+
+On a local machine, a new `codex -a never exec --sandbox read-only` session without resume or fork is a fallback. Use it only with an existing authorized configuration whose effective tools and startup behavior you can verify, without write-capable connectors or hooks. A shell sandbox does not restrict those capabilities. Use an authorized workspace where the reviewer can read the snapshots. Do not install tools, change permissions, or edit the user's configuration to make the fallback work.
+
+If neither path can meet the constraints, leave the design unreviewed and stop before implementation.
+
 ## Read Codex chat history
 
 This procedure replaces Cursor transcript lookup in Session pickup, `recall`, and the evidence audit in `show-me-your-work`. It does not port an unattended evaluator or grant access to chat history.
