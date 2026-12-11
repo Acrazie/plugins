@@ -20,7 +20,25 @@ fork it. improve it. make it yours. PRs are welcome!
 
 in claude code, follow the [claude code adapter](./docs/harness/claude-code.md) to install from this checkout. plugin commands and agents are prefixed, so `/poteto-mode` is `/pstack:poteto-mode`. `/pstack:setup-pstack` previews a rule in the selected project's `.claude/rules/pstack-models.md` and writes it only after approval. it never updates the user rule. skip a step that needs an unavailable cursor feature, and stop if the rest of the workflow needs its result.
 
-claude code installs a generated copy of pstack, including this readme and the guide, from [`harness/pstack/`](https://github.com/cursor/plugins/tree/main/harness/pstack) at the repository root. after you change pstack, run `node scripts/generate-pstack-harness-trees.mjs` from the repository root and commit the result. ci fails while the generated copy is out of date.
+in codex, follow the [codex adapter](https://github.com/Acrazie/plugins/blob/main/harness/pstack-codex.md) to add the local marketplace (`.agents/plugins/marketplace.json`) and install `pstack@pstack-local` from this checkout:
+
+```bash
+codex plugin marketplace add .
+codex plugin add pstack@pstack-local
+```
+
+codex commands use `$pstack:<skill>`, so start with `$pstack:poteto-mode` and use `$pstack:poteto-help` for codex-specific usage. `$pstack:setup-pstack` checks your install and optionally configures project-local native agent roles in codex TOML files after preview and confirmation — it never writes global settings. skip unavailable cursor-only features (automations, benny, cloud workers, bugbot) and stop if the workflow depends on them.
+
+in google antigravity, follow the [antigravity adapter](https://github.com/Acrazie/plugins/blob/main/harness/pstack-antigravity.md) to validate and install the generated package from this checkout (or copy it to `.agents/plugins/pstack/` for a workspace-only install):
+
+```bash
+agy plugin validate --strict "$PWD/harness/pstack/antigravity"
+agy plugin install "$PWD/harness/pstack/antigravity"
+```
+
+antigravity commands are unprefixed (`/poteto-mode`, `/poteto-help`, `/setup-pstack`). `/setup-pstack` is a read-only check; packaged roles inherit antigravity's active model. skip unavailable cursor-only features and stop if the workflow depends on them.
+
+claude code, codex, and google antigravity install generated copies of pstack from [`harness/pstack/`](https://github.com/Acrazie/plugins/tree/main/harness/pstack) at the repository root (`claude-code/`, `codex/`, and `antigravity/`). those three generated packages also share a [design phase](https://github.com/Acrazie/plugins/blob/main/harness/pstack-design-phase.md) gate at `poteto-mode` entry for structural work (cursor does not load it). after you change pstack or harness sources, run `node scripts/generate-pstack-harness-trees.mjs` from the repository root and commit the result. ci fails while the generated copy is out of date.
 
 ## get started
 
