@@ -1,5 +1,7 @@
 ### Babysit
 
+Read-only checks only report. Before fixes, apply the [design phase](design-phase.md). Follow [Opening a PR](opening-a-pr.md) on every update and before any ready or merge verdict. A patch ID alone cannot preserve evidence or waivers. Require separate authority to publish or merge.
+
 **You own the merge frontier. Declare a mode, clear one PR at a time, stop where the human's call begins.**
 
 - Declare the mode in your first line, before any poll. Modes: `drive` loops to merge-ready, `threads-only` touches only review threads, `check` is one status pass and a report.

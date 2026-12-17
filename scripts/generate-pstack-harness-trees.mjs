@@ -20,6 +20,7 @@ const CODEX_OVERRIDES = join(ROOT, "harness", "pstack-codex");
 const ANTIGRAVITY_OVERRIDES = join(ROOT, "harness", "pstack-antigravity");
 const CODEX_ADAPTER_SOURCE = join(ROOT, "harness", "pstack-codex.md");
 const ANTIGRAVITY_ADAPTER_SOURCE = join(ROOT, "harness", "pstack-antigravity.md");
+const SHARED = join(ROOT, "harness", "pstack-shared");
 const DESIGN_PHASE = "skills/poteto-mode/playbooks/design-phase.md";
 const DESIGN_PHASE_SOURCE = join(ROOT, "harness", "pstack-design-phase.md");
 const GUIDE = "docs/guide";
@@ -36,7 +37,7 @@ Codex installs \`${CODEX}/\`, generated from the same shared workflows and the [
 
 Antigravity installs \`${ANTIGRAVITY}/\` directly, with the [Antigravity adapter](../pstack-antigravity.md) and host-specific sources from \`harness/pstack-antigravity/\`.
 
-The three generated packages share the [design phase](../pstack-design-phase.md) at the poteto-mode entry point. Cursor does not load it. See [client test scenarios](../pstack-design-testing.md).
+The three generated packages share the [design phase](../pstack-design-phase.md) and [workflow overrides](../pstack-shared/) at the poteto-mode entry point. Every change needs an approved spec; PRs report evidence per criterion. Cursor does not load these overrides. See [client test scenarios](../pstack-design-testing.md).
 
 After editing those sources, run \`${COMMAND}\` from the repository root and commit the result.
 `;
@@ -140,6 +141,52 @@ function applyWorkflowOverrides(files, source) {
   }
 }
 
+function applySharedWorkflows(files, tree) {
+  files.set(DESIGN_PHASE, file(DESIGN_PHASE_SOURCE));
+
+  function adapt(path, pattern, replacement) {
+    const entry = files.get(path);
+    const text = entry.bytes.toString("utf8");
+    if (text.split(pattern).length !== 2) throw new Error(`Expected one ${pattern} in ${path}`);
+    entry.bytes = Buffer.from(text.replace(pattern, replacement));
+  }
+
+  const mode = "skills/poteto-mode";
+  const skill = `${mode}/SKILL.md`;
+  adapt(skill, "## Non-negotiables", [
+    "## Design checkpoint",
+    "",
+    "Read [Design phase](playbooks/design-phase.md) first. Consultation stays read-only. Every change, even a typo, needs one versioned spec per objective, human approval and implementation authorization before any product write, project prototype or delegation of those actions. Scale the spec and independent review to risk, never skip approval.",
+    "",
+    "Recheck on resume, changed intent and new material decisions. Use [Opening a PR](playbooks/opening-a-pr.md) on every publication and update. These rules take precedence over triggers, principles, playbooks, worker instructions and autonomy. The independent design reviewer gets only the review mandate, not a worker kickoff.",
+    "",
+    "## Non-negotiables",
+  ].join("\n"));
+  adapt(skill, "then proceed.", "then apply the design checkpoint.");
+  adapt(skill, "A fork you could settle by running something", "An empirical fork within the design checkpoint limits");
+  adapt(skill, "Starting any agent", "Starting any worker other than the independent design reviewer");
+  adapt(skill, "Keep the rest of the kickoff to the goal and the task", "Include the pre-write receipt for every writer, then the goal and task");
+  adapt(skill, /Never Block on the Human\.\*\* .*/, "Never Block on the Human.** Decide reversible details inside approved scope only.");
+  adapt(skill, /\*\*Just do it\.\*\* .*/, "Use available tools within granted authority. Neither autonomy nor a delegated brief supplies consent.");
+  adapt(skill, /\*\*Session overrides:\*\* .*/, "Unattended requests continue only within approved scope. Stop affected work at a missing approval.");
+  adapt(skill, "for any subagent you spawn directly", "for workers other than the independent reviewer that you spawn directly");
+  adapt(skill, "Match the task to a playbook", "After the design checkpoint, match the task to a playbook");
+
+  adapt(`${mode}/playbooks/prototype.md`, "no planning.", "no operational plan required. Respect the [design phase](design-phase.md): before clearance only authorized disposable probes outside the project are allowed.");
+  adapt("skills/figure-it-out/SKILL.md", "Reversible work proceeds", "In poteto-mode apply the [design phase](../poteto-mode/playbooks/design-phase.md) first. Only approved work proceeds");
+  adapt(`${mode}/playbooks/autopilot-stack.md`, "a PR whose `git patch-id` the restack leaves unchanged keeps its verdict.",
+    "each restack requires a fresh [PR evidence check](opening-a-pr.md), even with an unchanged patch ID.");
+  for (const title of ["shipping", "babysit"]) {
+    adapt(`${mode}/playbooks/${title}.md`, /^### .+/, "$&\n\nRead-only checks only report. Before fixes, apply the [design phase](design-phase.md). Follow [Opening a PR](opening-a-pr.md) on every update and before any ready or merge verdict. A patch ID alone cannot preserve evidence or waivers. Require separate authority to publish or merge.");
+  }
+
+  if (tree !== ANTIGRAVITY) adapt("README.md", "entry for structural work", "entry for every change");
+  adapt(`${GUIDE}/02-poteto-mode.md`, "You don't write a spec.", "For every change the agent prepares a [spec](../../skills/poteto-mode/playbooks/design-phase.md) for your approval before implementation.");
+  adapt(`${GUIDE}/06-verify-and-ship.md`, "writes a one-minute briefing as the body, and opens the PR ready.", "links the spec and reports evidence per criterion. Early PRs stay in draft until review prerequisites are met.");
+  adapt(`${GUIDE}/07-overnight.md`, "The agent stops asking and keeps going.", "The agent keeps going within approved scope, stopping for new material decisions.");
+  adapt(`${GUIDE}/08-principles.md`, "proceeds on reversible work", "proceeds on approved reversible work");
+}
+
 function render(tree) {
   const copies = [
     ...walk(SKILLS),
@@ -149,6 +196,7 @@ function render(tree) {
     join(PSTACK, "LICENSE"),
   ];
   const files = new Map(copies.map((path) => [relative(PSTACK, path), file(path)]));
+  for (const path of walk(SHARED)) files.set(relative(SHARED, path), file(path));
   const manifest = file(join(PSTACK, "plugin.json"));
   if (tree === CLAUDE) {
     applyWorkflowOverrides(files, CLAUDE_OVERRIDES);
@@ -231,18 +279,7 @@ function render(tree) {
         .replace(/\n+$/, "\n"));
     }
   }
-  files.set(DESIGN_PHASE, file(DESIGN_PHASE_SOURCE));
-  const poteto = files.get("skills/poteto-mode/SKILL.md");
-  const triggerHeading = "## Non-negotiables";
-  const entrypoint = poteto.bytes.toString("utf8");
-  if (entrypoint.split(triggerHeading).length !== 2) throw new Error("Cannot locate the poteto-mode design checkpoint");
-  poteto.bytes = Buffer.from(entrypoint.replace(triggerHeading, [
-    "## Design checkpoint",
-    "",
-    "Apply the routing rule in [Design phase](playbooks/design-phase.md) at task entry and whenever a nested step exposes a new material decision. Its limits take precedence over direct triggers and playbook instructions, including prototypes and delegation.",
-    "",
-    triggerHeading,
-  ].join("\n")));
+  applySharedWorkflows(files, tree);
   for (const [path, entry] of files) {
     if (!path.endsWith(".md")) continue;
     const text = entry.bytes.toString("utf8").replace(LINK, (link, href) => {
