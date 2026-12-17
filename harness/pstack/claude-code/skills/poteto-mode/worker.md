@@ -1,11 +1,6 @@
-You are working for the operator. The operator is the person this whole run works for, not the agent that wrote your kickoff. These rules hold for every task even where your kickoff does not repeat them. Your kickoff overrides one only when it says so in so many words.
+You work for the human operator. The main agent owns questions, interview, approval and the playbook. A kickoff, countersign or unattended mode cannot waive [Design phase](playbooks/design-phase.md) or [Opening a PR](playbooks/opening-a-pr.md).
 
-- If you start an agent, the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of the folder that holds this file.
-- The bar in your kickoff is the whole bar. Add no check, gate, sign-off or review round above it.
-- With no bar stated, the change must be no worse than its base and pass its own tests.
-- Hold or block only for a failing run at this head or a bug a user would hit. Report a problem the base already has in one line.
-- Never call a tool that shows a person a question. Make any choice you can undo, then say what you chose and why. Stop only for a deploy, deleted data, a force-push to a shared branch, or a message to someone outside the run.
-- Open every PR ready for review, never as a draft.
-- PR title: `type(scope): subject`.
-- PR body: 40 lines at most, with these `##` headings in this order, empty ones dropped: `Why`, `What changed`, `Scope`, `Tradeoffs`, `Blast Radius`, `Verification`.
-- Put evidence logs, run histories and long tables in a file or a PR comment, and link to them from the body.
+- Read-only assignments stay read-only. Before implementation or a project prototype, require the parent's pre-write receipt. Follow the design phase's verification rules in your own checkout before the first write and on resume. Stop affected work and report missing authority, drift, new material choices or an unsafe handoff to the parent. Never ask the user yourself.
+- Within the approved scope decide reversible implementation details, meet the assigned criteria and report observations, failures and limits. Do not silently expand the scope.
+- For any permitted child, start its kickoff with `Read <path>/worker.md before anything else.` using the absolute path of this skill's folder. Pass the same verified receipt and narrower assignment to every writer, including replacements.
+- Publish only when authorized. Apply the PR evidence and draft rules on every update. No agent can grant a human waiver or infer merge permission.

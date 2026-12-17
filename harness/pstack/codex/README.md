@@ -38,7 +38,7 @@ agy plugin install "$PWD/harness/pstack/antigravity"
 
 antigravity commands are unprefixed (`/poteto-mode`, `/poteto-help`, `/setup-pstack`). `/setup-pstack` is a read-only check; packaged roles inherit antigravity's active model. skip unavailable cursor-only features and stop if the workflow depends on them.
 
-claude code, codex, and google antigravity install generated copies of pstack from [`harness/pstack/`](https://github.com/Acrazie/plugins/tree/main/harness/pstack) at the repository root (`claude-code/`, `codex/`, and `antigravity/`). those three generated packages also share a [design phase](https://github.com/Acrazie/plugins/blob/main/harness/pstack-design-phase.md) gate at `poteto-mode` entry for structural work (cursor does not load it). after you change pstack or harness sources, run `node scripts/generate-pstack-harness-trees.mjs` from the repository root and commit the result. ci fails while the generated copy is out of date.
+claude code, codex, and google antigravity install generated copies of pstack from [`harness/pstack/`](https://github.com/Acrazie/plugins/tree/main/harness/pstack) at the repository root (`claude-code/`, `codex/`, and `antigravity/`). those three generated packages also share a [design phase](https://github.com/Acrazie/plugins/blob/main/harness/pstack-design-phase.md) gate at `poteto-mode` entry for every change (cursor does not load it). after you change pstack or harness sources, run `node scripts/generate-pstack-harness-trees.mjs` from the repository root and commit the result. ci fails while the generated copy is out of date.
 
 ## get started
 
